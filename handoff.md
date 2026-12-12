@@ -1,8 +1,18 @@
 # Development handoff
 
-Updated: 31 October 2026. Read this file first when resuming work.
+Updated: 12 December 2026. Read this file first when resuming work.
 
 ## Where we stopped
+
+**12 December 2026 — [Personal agents](docs/agents.md) are available under [Agents](http://localhost:8080/agents) and in the new-chat composer.** Each verified user can create, edit, select and remove private agent profiles. Each conversation pins its version, including the persona, written rules, blocked phrases and tool preference. Existing chats keep their settings after edits or deletion. The server enforces incoming literal phrase checks and restricts tool access. The selected live model receives written guidance. Simulation cannot follow a persona.
+
+Laravel's agent model, policy, controller, requests and migration own the editor and stored settings. The chat repository checks the first message before saving its title and commits both together. The run factory rechecks saved inputs, then sends bounded profile instructions and only permitted capabilities through the signed v1 contract. Pi budgets the system prompt across model rounds. The React pages include an editor, agent list, new-chat picker and recovery from stale browser history.
+
+**Checks passed** — 265 Laravel tests with 1,644 assertions, 31 frontend tests, 108 engine tests, PHPStan, Pint, TypeScript, lint, formatting, production build, signed connectivity and local MySQL migration batch 5. Desktop and mobile Chromium passed using isolated SQLite, simulation and a controlled model endpoint with a real Pi sample lookup. The four temporary containers were removed. The primary Compose services remain healthy. No real provider or billing request was made. See [validation](docs/validation.md) for details.
+
+**Git checkpoint, 12 December 2026.** The signed Pi contract and runtime are in `ecdf93b`. The Laravel and React feature, migration and tests are in `86afffe`. Both commits use the approved owner identity for author and committer with the existing hooks. The requested publication targets `origin/development` from `cc89b24`. Other checkouts need the [agent upgrade steps](docs/agents.md#upgrade-an-existing-checkout).
+
+**Next numbered task remains 4.1.** Include the chosen agent revision in the idempotency design and preserve the first-message guard. The 215-second build spent 176 seconds in Tailwind's transform. Compare a Linux-filesystem checkout before changing the build tooling.
 
 **Phase 2 (tasks 2.1–2.4) and tasks 3.1–3.5 are complete. Task 3.4 now bounds the owned history, reserves output in the selected model's window and rejects oversized model requests. Controlled follow-up, oversized-question and tool-growth checks passed on 27 October. Next build task: 4.1, durable run and event records with transactional admission. A fresh live context check awaits the owner's sign-in after the provider invalidated the earlier grant. OpenCode and real local-server acceptance remain unverified.**
 

@@ -1,5 +1,22 @@
 # Foundation validation
 
+## Personal chat agents — 12 December 2026
+
+Implemented [personal agents](agents.md) on `development` in `ecdf93b` and `86afffe`. The new migration ran on local MySQL as batch 5. Existing conversations have a nullable snapshot and require no backfill. All automated Laravel and browser fixtures used isolated SQLite databases.
+
+| Check | Result |
+| --- | --- |
+| `docker compose exec --user sail laravel.test composer ci:check` | Passed formatting and lint, TypeScript, 31 frontend tests, Pint on 131 files, PHPStan on 98 files and 265 Laravel tests with 1,644 assertions. |
+| `docker compose exec agent npm test` | TypeScript build and 108 tests passed. New coverage includes the shared custom-agent request, rejection of extra fields, instructions across tool rounds, profile isolation and refusal of an oversized prompt before a model call. |
+| `docker compose exec --user sail laravel.test npm run build` | Passed in 215 seconds on the Windows bind mount. The optional font fallback warning remains. The Tailwind transform accounted for 176 seconds in this run. |
+| `php artisan agent:check` and guest route | The configured engine accepted a valid signature and rejected unsigned access. An unauthenticated request to `/agents` redirected to login. |
+| Browser with simulation | Chromium at 1440×966 and 390×844 passed creation, editing, version selection, first-message rejection with draft recovery, saved streaming, deletion, a retained block in the earlier chat and a default chat. No horizontal overflow at the checked views. |
+| Browser with controlled model | Repeated the flow through a separate Laravel and Pi instance with temporary signing keys and an invented OpenAI-compatible HTTP endpoint. Three successful sends produced four model requests. The first two carried the selected persona and written rules, offered `lookup_reference` and returned the sample tool result for the second round. The revised agent omitted the removed rules and tools, and accepted the newly allowed phrase. The original chat still rejected it after deletion. The default assistant had no custom instructions and kept its sample tool. The phrase list stayed out of the model requests. |
+
+The first editor page test ran while the previous Vite manifest was still present. The completed build resolved it. PHPStan findings on runtime instruction validation and the repository's input types were corrected before the passing full run. Browser review led to a tool label alignment fix and an active sidebar indicator on the edit page. The temporary containers, mock data, browser scripts and screenshots were removed. The main Compose services remain healthy.
+
+No real provider request, sign-in or billing test was performed. The controlled endpoint verifies delivery of the instructions and access to tools. How consistently any particular model follows written rules needs evaluation with that model. Physical devices, other browsers and remote CI were outside this check.
+
 ## Administration UI publication — 31 October 2026
 
 Reviewed the pending 24-file UI/documentation change and saved it as `a955d98` using the approved human identity for author and committer. No blocking code defect was found. The pre-existing reachable-history attribution audit, staged diff/whitespace review, saved commit metadata/message and unchanged `.githooks` configuration passed inspection. No credentials, generated assets, dependencies or unrelated files entered the commit.

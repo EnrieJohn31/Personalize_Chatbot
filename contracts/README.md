@@ -19,6 +19,8 @@ Every non-2xx response uses `error.schema.json`. `run-event.schema.json` defines
 
 A `202` means admitted, not completed. The run snapshot is created by Laravel from the acting user's owned history. It carries IDs, the profile/model reference, a non-secret connection reference and limits. It never carries credentials, browser-chosen tools or provider-specific transcript data. Since task 3.4, the required limits also include `maxInputTokens` and `maxOutputTokens`; keep Laravel and engine deployments in step when changing this internal v1 contract. See [context budgets](../docs/context-budget.md).
 
+For a [custom agent](v1/examples/run-request-agent.json), `profile.id` is `agent-<uuid>` and `profile.version` is the pinned revision. Optional `profile.instructions` contains only `name`, `persona` and nullable `guardrails`. Laravel checks incoming phrases locally and limits capabilities before signing. Pi includes the instructions in the system prompt and its context budget. Default profiles omit the new field. Restart older development engines so they load the extended schema.
+
 Examples in `v1/examples/` are loaded by both test suites. Keep them valid when a schema changes.
 
 ## Request authentication: `AGENT-HMAC-SHA256-V1`

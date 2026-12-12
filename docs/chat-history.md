@@ -15,12 +15,12 @@ All paths below start with `/api/chat`. IDs are server-generated UUIDs.
 | Method and path | Input | Result |
 | --- | --- | --- |
 | `GET /conversations` | Optional `page`, `per_page` | Owned conversation summaries, newest activity first |
-| `POST /conversations` | Required `title`; optional nullable `provider_connection_id` | 201 with the saved conversation in `data`. Without `provider_connection_id`, it records the owner's current chat choice as `provider_connection_id`, `model_provider` and `model` |
+| `POST /conversations` | Required `title`, optional nullable `provider_connection_id`, optional pair `agent_id` and `agent_version`, optional `initial_message` | 201 with the saved conversation in `data` and, when supplied, the first saved user message in `message`. Omitting the connection records the owner's current model choice. |
 | `GET /conversations/{conversation}` | Optional `per_page`, `before_sequence` | Conversation in `data`, bounded history in `messages` |
 | `PATCH /conversations/{conversation}` | Optional `title`, nullable `provider_connection_id` | Updated summary; null detaches the connection |
 | `DELETE /conversations/{conversation}` | None | `{"deleted": [id]}`; the conversation and its messages are gone |
 | `DELETE /conversations` | Required `ids`: 1–100 distinct UUIDs | `{"deleted": [...]}`, the IDs among them that the caller owned |
-| `POST /conversations/{conversation}/messages` | Required `content` | 201 with an appended user message in `data` |
+| `POST /conversations/{conversation}/messages` | Required `content` | 201 with an appended user message in `data`. A blocked message returns 422. |
 | `GET /conversations/{conversation}/messages/{message}` | None | One owned, correctly nested message in `data` |
 | `GET /provider-connections` | Optional `page`, `per_page` | Owned connection metadata |
 | `POST /provider-connections` | Required `provider`, `auth_method` | 201 with metadata and `status: not_configured` |
@@ -33,6 +33,8 @@ Provider identifiers are lowercase slugs of at most 64 characters. Authenticatio
 Connection sign-in, keys, tests and disconnecting live on the Connections page ([connections.md](connections.md)); creating metadata here is not a sign-in action.
 
 Deleting conversations was added on 24 October 2026 (`ConversationDeletion`). It is permanent: messages go with their conversation through the foreign key. Bulk deletion ignores IDs the caller does not own, without revealing whether they exist. A reply still being written for a deleted conversation is cancelled at the engine, and its slot is freed. A relay that finds its conversation gone ends with a `stream.error` of code `conversation_deleted` and saves nothing. Message editing and single-message deletion are not offered. Existing account deletion cascades owned history and connection metadata. Deleting connection metadata at the database layer detaches it from conversations and retains their history; future credential cleanup/disconnect behavior must be integrated with the engine.
+
+The [personal agent](agents.md) is chosen on creation only. The resource returns its pinned `agent` summary or null. A missing, foreign or stale selected version fails validation. The initial message has the same size, whitespace and incoming phrase checks as later messages. Laravel checks it before inserting a derived title and commits both records in one transaction. The public API never accepts an agent snapshot or exposes its private instructions or phrase list.
 
 ## Pagination
 

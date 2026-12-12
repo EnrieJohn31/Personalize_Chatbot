@@ -12,6 +12,7 @@ Laravel profile ──capabilities──▶ run request ──▶ engine admissi
 - **Permission.** The run request carries the profile's capability snapshot (`config/assistant.php` → `profile.capabilities`, from `ASSISTANT_CAPABILITIES`, default `lookup_reference`). The browser never chooses it.
   - The engine refuses a run that asks for a capability it cannot enforce (`422 unsupported_capability`).
   - The model is offered only the tools the snapshot permits. A call to anything else is `blocked` and never runs.
+  - [Personal agents](agents.md) start with tool access off. Enabling it allows only `lookup_reference` within the configured capability set. Disabling it removes all capabilities and sets `maxToolCalls` to zero.
 - **Registry.** Tools are registered statically in `agent-service/src/tools/registry.ts`, never loaded from folders or requests. Each declares:
   - a stable name, label and description;
   - a TypeBox input schema;

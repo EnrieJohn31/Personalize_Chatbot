@@ -7,11 +7,14 @@ Implemented: 23 October 2026. The signed-in chat interface over the task 2.1 his
 | Route | Result |
 | --- | --- |
 | `GET /chat` | New chat with the first 25 owned conversations, newest activity first |
+| `GET /chat?agent={id}` | New chat with an owned [agent](agents.md) selected. Unknown and foreign IDs return 404. |
 | `GET /chat/{conversation}` | One owned conversation with its latest 50 messages; another user's or a malformed ID returns 404 |
 
 Both routes use the `auth` and `verified` middleware and render the Inertia page `chat/index`. `ChatPageController` builds the initial props with the same resources and `ConversationRepository` queries as the JSON endpoints, so page props and API responses have identical shapes. `conversations.next_page_url` is a relative link to `GET /api/chat/conversations`. `active_run` is the user's unfinished reply, if any, so a reloaded or newly opened page resumes its stream. `assistant` says who answers: `{provider, name, model, ready, live}`. For a new chat it is the user's current choice on the Connections page; for a conversation it is the choice recorded when the conversation started. `ready` is the mirrored connection status (no engine call), and `live` is `ASSISTANT_LIVE_REPLIES`.
 
 After the first render, the page uses the `/api/chat` endpoints described in [chat-history.md](chat-history.md) through `resources/js/lib/chat-api.ts`. That module uses Inertia's HTTP client, which sends the XSRF cookie as `X-XSRF-TOKEN` for same-origin requests. API failures become short, user-facing messages; 419 asks for a reload, 422 shows the server's first validation message, and the run endpoints' 409/502/503 messages are shown as sent.
+
+The agent picker appears in the new-chat composer. The first send posts the derived title, original `initial_message` and optional agent ID/version together. A phrase match restores the draft without starting a reply. A saved custom chat displays its pinned name and version. Simulation is labeled because only a live model can follow written instructions.
 
 ## Replies: Stage A relay
 

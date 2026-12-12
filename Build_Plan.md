@@ -1,8 +1,8 @@
 # Build Plan: Laravel + Pi Chatbot
 
-Updated: 31 October 2026\
-Version: 19\
-Companion: [Blueprint.md](Blueprint.md), revision 20; [handoff.md](handoff.md) for the continuation record\
+Updated: 12 December 2026\
+Version: 20\
+Companion: [Blueprint.md](Blueprint.md), revision 21 and [handoff.md](handoff.md) for the continuation record\
 Status: Phases 0–2 and tasks 3.1–3.5 complete. Owned history, a signed Laravel-to-Pi boundary, the chat page, live replies, the permitted sample lookup, bounded context and Stop are implemented. Task 3.4 passed controlled follow-up and oversized-case checks; a fresh live context check awaits the owner's new sign-in after the provider invalidated the previous grant. OpenCode Go/Zen keys and an administrator-configured local model server remain unverified with real accounts/servers. See [history endpoints](docs/chat-history.md), [engine contracts](contracts/README.md), [chat page and replies](docs/chat-ui.md), [connections](docs/connections.md), [context budgets](docs/context-budget.md), [Stop](docs/stop.md) and [validation](docs/validation.md).
 
 ## Start here
@@ -83,6 +83,8 @@ Phases 0–3 deliver **Stage A: the connectivity prototype**. Phases 4–6 deliv
 | [x] | 3.5 | Connect the prototype Stop action to Pi and the tool/provider abort signal. | Later steps stop; active-call cancellation delay and any transport limitation are recorded. |
 
 **Stage A checkpoint:** one real provider, one tool, streaming, follow-up context and Stop work together. Use an authenticated server-side save for basic history; Phase 4 will make execution and completion durable independently of the browser.
+
+**Requested Stage A extension, 12 December 2026.** [Personal chat agents](docs/agents.md) add a private editor and new-chat selection, with a pinned persona, written rules, tool preference and server-enforced incoming phrase list. Laravel checks the original message before inserting its derived title and saves both together. Preserve that behavior when moving the first message into task 4.1 admission. The numbered work order remains unchanged. This feature supplies no business connector or domain-specific acceptance for Phase 7.
 
 Keep the model and connection fixed within a run. Verify the selected release's current authentication API before adapting the historical Codex code. Start with one verified provider entry; additional providers get their own compatibility checks.
 
@@ -174,10 +176,10 @@ Keep a short progress record here as implementation proceeds:
 | --- | --- |
 | Current task | 4.1 — durable run and event records with transactional admission |
 | Last completed task | 3.4 on 27 October: bounded model-aware context and output, with controlled follow-up and oversized-case acceptance |
-| Actual checks run on the application | Publication review on 27 October: 256 Laravel tests / 1416 assertions, 28 frontend tests, 105 engine tests, static checks, production build, signed connectivity and contributor audit passed. No live provider request was made. See docs/validation.md |
-| Git checkpoint and branches | Reviewed task 3.4 through `126f986`, including `f557f78`, and atomically published to both branches on 27 October. Remote hashes matched; this review record follows. Continue on `development` |
+| Actual checks run on the application | 12 December — 265 Laravel tests with 1,644 assertions, 31 frontend tests, 108 engine tests, static checks, production build, signed connectivity, MySQL migration and controlled desktop/mobile Chromium flows passed. See [validation](docs/validation.md). |
+| Git checkpoint and branches | Personal agents on `development` follow `cc89b24`. The signed contract and Pi changes are in `ecdf93b`, followed by the app, migration and tests in `86afffe`. |
 | Known prerequisite for live tests | The operator's eligible ChatGPT account or OpenCode key connected on the Connections page, or a running local server set as `LOCAL_LLM_URL` |
-| Next checkpoint | Task 4.1: persisted run/event lifecycle, idempotency key and request hash, then transactional admission |
+| Next checkpoint | Task 4.1 — persisted run/event lifecycle and transactional admission with an idempotency key and a request hash that accounts for the selected agent revision |
 
 For each completed task, append: `ID — result — verification/evidence — remaining issue, if any`. Record a commit reference when working in Git. Checkboxes remain open for partially implemented or unverified behavior.
 

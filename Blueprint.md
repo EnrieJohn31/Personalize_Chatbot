@@ -1,7 +1,7 @@
 # Blueprint: Laravel Chatbot Foundation
 
-Updated: 28 October 2026\
-Revision: 20 — administration navigation and visual design\
+Updated: 12 December 2026\
+Revision: 21 — private chat agents, personas and guardrails\
 Status: Phase 2 and tasks 3.1–3.5 are complete. Conversations use their recorded connection and model through a fresh Pi Agent, with an allowed read-only sample lookup. Live acceptance covers sign-in, replies, lookup use, restart persistence, automatic refresh after expiry and Stop in the browser; task 3.4's context handling has controlled-provider acceptance. The owner's ChatGPT grant later required a new sign-in, so no new live context check was made. Phase 4 adds durable runs. Other providers/accounts remain unverified. Tool arguments stay out of browser events, truncation notices count inside result limits and oversized replies fail explicitly. No provider or throughput benchmark has been produced.
 
 Companion: [Build_Plan.md](Build_Plan.md). Follow its numbered tasks for implementation; this blueprint defines the architecture and acceptance requirements. The plan's checkboxes record implementation progress, not capabilities already delivered.
@@ -237,6 +237,8 @@ Keep uploads, Office generation, broad MCP catalogs and domain-specific workflow
 
 ## 7. UI specification: shadcn/ui and Lucide
 
+The [personal agent editor](docs/agents.md) is available under **Agents**. A new chat can select the default assistant or a private agent. The composer shows the pinned version in saved chats. The model choice stays in Connections. A simulated reply is labeled because no model reads the persona or written guardrails in that mode.
+
 Administration refinement, 28 October 2026: the signed-in overview, Connections and account settings share a minimal neutral/blue palette with light/dark variants. Workspace and Account settings are directly available in the sidebar; the overview links to real tasks without synthetic metrics. Settings use section headings/tabs, Appearance uses native radio choices with previews, and Connections puts the new-chat default above the provider grid. The existing Laravel routes, authorization, forms and Pi connection flows are retained. No administrator role or new server configuration editor is introduced. See [administration UI](docs/admin-ui.md) for tokens, implementation, checks and the outstanding browser acceptance.
 
 Use a collapsible conversation sidebar, compact header, readable message column and bottom composer. On mobile, use a Sheet for navigation and keep the composer clear of the on-screen keyboard.
@@ -403,7 +405,8 @@ Pi's Agent/session ID and in-memory run state are execution context, not a secon
 | --- | --- |
 | `users` | Starter-kit identity |
 | `provider_connections` | Non-secret provider/auth method, owner, credential reference and connection status |
-| `conversations` | Owner, title and timestamps |
+| `agent_profiles` | Owner, unique per-owner name, current version, persona, written guardrails, blocked phrases and tool preference |
+| `conversations` | Owner, title, model and connection choice, optional private agent snapshot and timestamps |
 | `messages` | Ordered visible content and canonical transcript reference |
 | `chat_runs` | Idempotency/hash, profile/model reference, state, attempt claim, cancellation, timing |
 | `chat_run_events` | Ordered bounded replay payloads; introduced in Stage B |
@@ -416,7 +419,9 @@ Index conversations by owner/update time and events by run/sequence. Batch delta
 
 Task 2.1 implements UUID conversation/message/connection records, owner-scoped JSON routes, nullable conversation-to-connection selection, bounded history reads and serialized user-message appends. The public write path assigns role `user`; private canonical content and credential references are excluded from browser resources. Connections start `not_configured`. See [the implemented history contract](docs/chat-history.md) for endpoints and limits. Trusted assistant/tool writes, idempotent run admission and atomic final-message/run completion remain future work.
 
-Use versioned configuration for assistant profiles initially. Database profile editors and normalized evidence tables can wait for a concrete requirement.
+The default profile remains versioned in configuration. The requested in-app editor adds owner-managed, versioned agent profiles. Laravel pins a private copy on chat creation so updates and deletion affect new chats only. It checks incoming phrase matches before inserting a derived title or user message, and rechecks the permitted user history before dispatch. The first message and title now commit together. Task 4.1 still needs to cover idempotent run admission.
+
+For a custom agent, Laravel intersects its tool preference with server permission for the sample lookup. Only the approved capability list, budget and profile instructions cross the signed boundary. Pi includes the persona and written guardrails in the budgeted system prompt. Those behavioral instructions depend on the model. The application enforces input filtering and tool permissions independently. See [agent behavior and limits](docs/agents.md).
 
 ## 11. Speed and capacity plan
 
@@ -791,7 +796,7 @@ One approved live-provider smoke test establishes actual connectivity; mocks alo
 
 ## 15. Future purposes and integrations
 
-A versioned assistant profile contains identity, instructions, permitted capability groups, source requirements, model policy, budgets and optional output templates. A profile never expands the user's underlying authorization.
+The [personal agent feature](docs/agents.md) supplies identity, instructions and a restricted tool choice for general chat. Phase 7 still requires a chosen business purpose, source requirements and connector acceptance. Model policy and budgets remain server-controlled. A profile never expands the user's underlying authorization.
 
 Add a future purpose through:
 

@@ -36,6 +36,34 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1000000
+                },
+                "instructions": {
+                    "description": "Pinned custom agent. Input filters remain in Laravel and tool access is controlled by capabilities.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name", "persona", "guardrails"],
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "maxLength": 80
+                        },
+                        "persona": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "maxLength": 4000
+                        },
+                        "guardrails": {
+                            "anyOf": [
+                                { "type": "null" },
+                                {
+                                    "type": "string",
+                                    "pattern": "\\S",
+                                    "maxLength": 2000
+                                }
+                            ]
+                        }
+                    }
                 }
             }
         },

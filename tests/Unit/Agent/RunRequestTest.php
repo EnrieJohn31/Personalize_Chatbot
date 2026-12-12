@@ -12,7 +12,7 @@ class RunRequestTest extends TestCase
 {
     public function test_serialization_matches_the_shared_contract_examples_exactly(): void
     {
-        foreach (['examples/run-request.json', 'examples/run-request-live.json'] as $path) {
+        foreach (['examples/run-request.json', 'examples/run-request-live.json', 'examples/run-request-agent.json'] as $path) {
             $example = self::contract($path);
             $request = self::fromContract($example);
 
@@ -37,6 +37,10 @@ class RunRequestTest extends TestCase
         $this->assertSame(RunRequest::MAX_MESSAGES, $properties['messages']['maxItems']);
         $this->assertSame(RunRequest::MAX_MESSAGE_LENGTH, $properties['messages']['items']['properties']['content']['maxLength']);
         $this->assertSame(RunRequest::MAX_CAPABILITIES, $properties['capabilities']['maxItems']);
+        $instructions = $properties['profile']['properties']['instructions']['properties'];
+        $this->assertSame(RunRequest::MAX_AGENT_NAME, $instructions['name']['maxLength']);
+        $this->assertSame(RunRequest::MAX_PERSONA, $instructions['persona']['maxLength']);
+        $this->assertSame(RunRequest::MAX_GUARDRAILS, $instructions['guardrails']['anyOf'][1]['maxLength']);
         $this->assertSame(RunRequest::UUID_PATTERN, '/\A'.trim($schema['$defs']['uuid']['pattern'], '^$').'\z/');
 
         $example = self::contract('examples/run-request.json');
@@ -77,6 +81,10 @@ class RunRequestTest extends TestCase
             'model ID with spaces' => [fn (array $c) => [...$c, 'model' => ['provider' => 'simulated', 'id' => 'two words']]],
             'unknown reasoning level' => [fn (array $c) => [...$c, 'model' => [...$c['model'], 'reasoning' => 'max']]],
             'duplicate capabilities' => [fn (array $c) => [...$c, 'capabilities' => ['lookup_reference', 'lookup_reference']]],
+            'empty instructions' => [fn (array $c) => [...$c, 'profile' => [...$c['profile'], 'instructions' => []]]],
+            'oversized persona' => [fn (array $c) => [...$c, 'profile' => [...$c['profile'], 'instructions' => [
+                'name' => 'Coach', 'persona' => str_repeat('x', RunRequest::MAX_PERSONA + 1), 'guardrails' => null,
+            ]]]],
             'capability with uppercase' => [fn (array $c) => [...$c, 'capabilities' => ['Lookup']]],
             'no messages' => [fn (array $c) => [...$c, 'messages' => []]],
             'too many messages' => [fn (array $c) => [...$c, 'messages' => array_map(
@@ -137,6 +145,7 @@ class RunRequestTest extends TestCase
             messages: $contract['messages'],
             limits: $contract['limits'],
             modelReasoning: $contract['model']['reasoning'] ?? null,
+            instructions: $contract['profile']['instructions'] ?? null,
         );
     }
 }

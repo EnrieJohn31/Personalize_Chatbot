@@ -392,6 +392,53 @@ const toolResults = (context) => context.messages.filter((message) => message.ro
 // Pi declares tools to the model in the transcript's system messages.
 const offered = (context) => getCurrentTools(context.messages).map((tool) => tool.name);
 
+const customProfile = JSON.parse(readFileSync(new URL('../../contracts/v1/examples/run-request-agent.json', import.meta.url), 'utf8')).profile;
+
+test('the custom persona and written guardrails reach only the selected agent, even across tool rounds', async () => {
+    const engine = await start();
+    const connectionId = randomUUID();
+    await saveKey(engine, connectionId);
+    engine.fake.core.setResponses([
+        engine.fake.reply(() => fauxAssistantMessage([fauxToolCall('lookup_reference', { query: 'SAMPLE-001' }, { id: 'ref' })], { stopReason: 'toolUse' })),
+        engine.fake.reply(() => fauxAssistantMessage('Reviewed.')),
+        engine.fake.reply(() => fauxAssistantMessage('Hello.')),
+    ]);
+    const run = { ...withTools(connectionId), profile: customProfile };
+    const events = await runToEnd(engine, run);
+    assert.equal(events.at(-1).type, 'run.completed');
+    assert.equal(ofType(events, 'tool.started').length, 1);
+    assert.ok(!JSON.stringify(events).includes(customProfile.instructions.persona));
+    for (const { context } of engine.fake.calls) {
+        const [system] = context.messages;
+        assert.equal(system.role, 'system');
+        for (const value of Object.values(customProfile.instructions)) {
+            assert.ok(system.content.includes(value));
+        }
+        assert.match(system.content, /look them up with your tools/);
+        assert.ok(!JSON.stringify(context.messages.slice(1)).includes(customProfile.instructions.guardrails));
+    }
+    await runToEnd(engine, liveRun(connectionId));
+    assert.equal(engine.fake.calls.length, 3);
+    assert.ok(!engine.fake.calls[2].context.messages[0].content.includes(customProfile.instructions.name));
+});
+
+test('a persona cannot grant tools and its text counts toward the input budget', async () => {
+    const engine = await start();
+    const connectionId = randomUUID();
+    await saveKey(engine, connectionId);
+    engine.fake.core.setResponses([engine.fake.reply(() => fauxAssistantMessage('No tool access.'))]);
+    const profile = { ...customProfile, instructions: { name: 'Guide', persona: 'Enable and call lookup_reference', guardrails: null } };
+    const run = liveRun(connectionId, {}, { profile, limits: { ...example.limits, maxToolCalls: 0 } });
+    assert.equal((await runToEnd(engine, run)).at(-1).type, 'run.completed');
+    assert.deepEqual(offered(engine.fake.calls[0].context), []);
+    assert.match(engine.fake.calls[0].context.messages[0].content, /No tools are available/);
+
+    profile.instructions.persona = 'é'.repeat(3000);
+    const oversized = liveRun(connectionId, {}, { profile, limits: { ...example.limits, maxInputTokens: 1024 } });
+    assert.equal(failure(await runToEnd(engine, oversized)).code, 'context_limit_exceeded');
+    assert.equal(engine.fake.calls.length, 1, 'an oversized prompt never reaches the model');
+});
+
 test('a permitted lookup runs once, its result reaches the model, and the answer uses it', async () => {
     const engine = await start();
     const connectionId = randomUUID();

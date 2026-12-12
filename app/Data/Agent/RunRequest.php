@@ -21,6 +21,12 @@ final readonly class RunRequest
 
     public const MAX_CAPABILITIES = 32;
 
+    public const MAX_AGENT_NAME = 80;
+
+    public const MAX_PERSONA = 4_000;
+
+    public const MAX_GUARDRAILS = 2_000;
+
     /** Matches the engine's default request body limit. */
     public const MAX_ENCODED_BYTES = 1_048_576;
 
@@ -48,6 +54,7 @@ final readonly class RunRequest
 
     /**
      * @param  list<string>  $capabilities
+     * @param  array{name: string, persona: string, guardrails: string|null}|null  $instructions
      * @param  list<array{id: string, role: string, content: string}>  $messages  roles are checked at runtime
      * @param  array{maxInputTokens: int, maxOutputTokens: int, maxModelRounds: int, maxToolCalls: int, runDeadlineMs: int}  $limits
      */
@@ -64,6 +71,7 @@ final readonly class RunRequest
         public array $messages,
         public array $limits,
         public ?string $modelReasoning = null,
+        public ?array $instructions = null,
     ) {
         self::require(self::isUuid($runId), 'runId must be a lowercase UUID.');
         self::require(self::isUuid($conversationId), 'conversationId must be a lowercase UUID.');
@@ -71,6 +79,9 @@ final readonly class RunRequest
         self::require(preg_match(self::USER_ID_PATTERN, $userId) === 1, 'userId must be a positive decimal string.');
         self::require(preg_match(self::SLUG_PATTERN, $profileId) === 1, 'profileId must be a slug.');
         self::require($profileVersion >= 1 && $profileVersion <= 1_000_000, 'profileVersion is out of range.');
+        if ($instructions !== null) {
+            self::validateInstructions($instructions);
+        }
         self::require(preg_match(self::SLUG_PATTERN, $modelProvider) === 1, 'modelProvider must be a slug.');
         self::require(preg_match(self::MODEL_ID_PATTERN, $modelId) === 1, 'modelId has an unsupported format.');
         self::require($modelReasoning === null || in_array($modelReasoning, self::REASONING_LEVELS, true), 'modelReasoning must be low, medium or high.');
@@ -110,7 +121,11 @@ final readonly class RunRequest
             'runId' => $this->runId,
             'conversationId' => $this->conversationId,
             'userId' => $this->userId,
-            'profile' => ['id' => $this->profileId, 'version' => $this->profileVersion],
+            'profile' => [
+                'id' => $this->profileId,
+                'version' => $this->profileVersion,
+                ...($this->instructions === null ? [] : ['instructions' => $this->instructions]),
+            ],
             'model' => [
                 'provider' => $this->modelProvider,
                 'id' => $this->modelId,
@@ -147,6 +162,19 @@ final readonly class RunRequest
         }
 
         return $json;
+    }
+
+    /** @param array<string, mixed> $instructions */
+    private static function validateInstructions(array $instructions): void
+    {
+        self::require(count($instructions) === 3 && array_key_exists('guardrails', $instructions), 'Invalid profile instructions.');
+        foreach (['name' => self::MAX_AGENT_NAME, 'persona' => self::MAX_PERSONA, 'guardrails' => self::MAX_GUARDRAILS] as $field => $max) {
+            $value = $instructions[$field] ?? null;
+            if ($field === 'guardrails' && $value === null) {
+                continue;
+            }
+            self::require(is_string($value) && preg_match('/\S/u', $value) === 1 && mb_strlen($value) <= $max, "Invalid profile $field.");
+        }
     }
 
     private static function require(bool $condition, string $message): void

@@ -1,0 +1,32 @@
+{
+    "contractVersion": 1,
+    "runId": "0199f2a0-7c1e-7a3b-9d4e-5f6a7b8c9d0e",
+    "conversationId": "0199f29f-1b2c-7d3e-8f40-516273849506",
+    "userId": "42",
+    "profile": {
+        "id": "agent-0199f29f-1b2c-7d3e-8f40-516273849507",
+        "version": 3,
+        "instructions": {
+            "name": "Writing coach",
+            "persona": "Give friendly, practical feedback on a draft.",
+            "guardrails": "Preserve facts. Never invent a quotation."
+        }
+    },
+    "model": { "provider": "openai", "id": "gpt-5.4-mini" },
+    "connectionId": "0199f2a1-3d4e-7f50-8162-738495a6b7c8",
+    "capabilities": [],
+    "messages": [
+        {
+            "id": "0199f29f-2a00-7000-8000-000000000001",
+            "role": "user",
+            "content": "Can you help me edit an introduction?"
+        }
+    ],
+    "limits": {
+        "maxInputTokens": 32000,
+        "maxOutputTokens": 4096,
+        "maxModelRounds": 4,
+        "maxToolCalls": 0,
+        "runDeadlineMs": 180000
+    }
+}

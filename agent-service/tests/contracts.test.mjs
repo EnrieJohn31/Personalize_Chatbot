@@ -11,10 +11,26 @@ const paths = (contract, value) => validate(contract, value).map((issue) => issu
 test('shared examples satisfy their v1 schemas', () => {
     assert.deepEqual(validate('runRequest', runRequest), []);
     assert.deepEqual(validate('runRequest', example('run-request-live.json')), []);
+    assert.deepEqual(validate('runRequest', example('run-request-agent.json')), []);
     assert.deepEqual(validate('runAcknowledgement', example('run-acknowledgement.json')), []);
     assert.deepEqual(validate('error', example('error.json')), []);
     for (const event of [...example('run-events.json'), ...example('run-events-tool.json')]) {
         assert.deepEqual(validate('runEvent', event), [], event.type);
+    }
+});
+
+test('a custom profile accepts bounded instructions only, without permission overrides or input filters', () => {
+    const request = example('run-request-agent.json');
+    const withInstructions = (changes) => ({
+        ...request,
+        profile: { ...request.profile, instructions: { ...request.profile.instructions, ...changes } },
+    });
+    assert.deepEqual(validate('runRequest', withInstructions({ guardrails: null })), []);
+    for (const changes of [
+        { name: ' ' }, { persona: 'x'.repeat(4001) }, { guardrails: 'x'.repeat(2001) },
+        { capabilities: ['lookup_reference'] }, { blocked_phrases: ['private'] },
+    ]) {
+        assert.ok(validate('runRequest', withInstructions(changes)).length > 0);
     }
 });
 

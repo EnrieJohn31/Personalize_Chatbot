@@ -46,7 +46,11 @@ export interface RunRequest {
     runId: string;
     conversationId: string;
     userId: string;
-    profile: { id: string; version: number };
+    profile: {
+        id: string;
+        version: number;
+        instructions?: { name: string; persona: string; guardrails: string | null };
+    };
     model: { provider: string; id: string; reasoning?: ReasoningLevel };
     connectionId: string | null;
     capabilities: string[];

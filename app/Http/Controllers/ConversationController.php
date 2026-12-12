@@ -39,15 +39,21 @@ class ConversationController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $data = $request->validated();
-        $conversation = $user->conversations()->make($data);
 
-        if (! array_key_exists('provider_connection_id', $data)) {
-            $this->repository->applyChatChoice($user, $conversation);
+        [$conversation, $message] = $this->repository->start(
+            user: $user,
+            attributes: $request->safe()->only(['title', 'provider_connection_id']),
+            content: $request->validated('initial_message'),
+            agentId: $request->validated('agent_id'),
+            agentVersion: $request->integer('agent_version'),
+        );
+
+        $resource = new ConversationResource($conversation);
+        if ($message !== null) {
+            $resource->additional(['message' => new MessageResource($message)]);
         }
-        $conversation->save();
 
-        return new ConversationResource($conversation);
+        return $resource;
     }
 
     public function show(ShowConversationRequest $request, Conversation $conversation): ConversationResource

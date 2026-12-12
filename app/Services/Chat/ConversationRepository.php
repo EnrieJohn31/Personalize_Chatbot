@@ -8,9 +8,42 @@ use App\Models\User;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ConversationRepository
 {
+    /**
+     * The UI derives a title from the first message. Check the message before either insert
+     * and commit both together. History clients may still start an empty conversation.
+     *
+     * @param  array<string, mixed>  $attributes  Validated title and optional connection
+     * @return array{Conversation, Message|null}
+     */
+    public function start(User $user, array $attributes, ?string $content, ?string $agentId, int $agentVersion): array
+    {
+        return DB::transaction(function () use ($user, $attributes, $content, $agentId, $agentVersion): array {
+            $conversation = $user->conversations()->make($attributes);
+            if ($agentId !== null) {
+                $agent = $user->agentProfiles()->whereKey($agentId)
+                    ->where('version', $agentVersion)->sharedLock()->first();
+                if ($agent === null) {
+                    throw ValidationException::withMessages(['agent_id' => 'This agent changed or is unavailable. Reload and choose an agent again.']);
+                }
+                $conversation->agent_snapshot = $agent->snapshot();
+            }
+            if (! array_key_exists('provider_connection_id', $attributes)) {
+                $this->applyChatChoice($user, $conversation);
+            }
+
+            if ($content !== null) {
+                IncomingMessageGuard::check($conversation, $content);
+            }
+            $conversation->save();
+
+            return [$conversation, $content === null ? null : $this->insertUserMessage($conversation, $content, 1)];
+        }, attempts: 3);
+    }
+
     /** @return Paginator<int, Conversation> Newest activity first, with a stable tie-breaker. */
     public function recentConversations(User $user, int $perPage = 25): Paginator
     {
@@ -71,18 +104,25 @@ class ConversationRepository
         return DB::transaction(function () use ($conversation, $content): Message {
             // Serialize appends on the parent; the unique sequence index is the final guard.
             $locked = Conversation::query()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+            IncomingMessageGuard::check($locked, $content);
 
-            $message = $locked->messages()->create([
-                'sequence' => ((int) $locked->messages()->max('sequence')) + 1,
-                'role' => 'user',
-                'content' => $content,
-                'canonical_content' => ['role' => 'user', 'content' => $content],
-            ]);
+            $message = $this->insertUserMessage($locked, $content, ((int) $locked->messages()->max('sequence')) + 1);
 
             $locked->touch();
 
             return $message;
         }, attempts: 3);
+    }
+
+    /** The parent is newly inserted or locked, and its incoming message guard already passed. */
+    private function insertUserMessage(Conversation $conversation, string $content, int $sequence): Message
+    {
+        return $conversation->messages()->create([
+            'sequence' => $sequence,
+            'role' => 'user',
+            'content' => $content,
+            'canonical_content' => ['role' => 'user', 'content' => $content],
+        ]);
     }
 
     /**

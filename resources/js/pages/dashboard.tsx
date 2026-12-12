@@ -1,12 +1,14 @@
 ﻿import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
+    Bot,
     Cable,
     MessageSquare,
     Palette,
     ShieldCheck,
     UserRound,
 } from 'lucide-react';
+import AgentProfileController from '@/actions/App/Http/Controllers/AgentProfileController';
 import ChatPageController from '@/actions/App/Http/Controllers/ChatPageController';
 import ConnectionsController from '@/actions/App/Http/Controllers/ConnectionsController';
 import { AdminPage } from '@/components/admin-page';
@@ -17,6 +19,12 @@ import { edit as profile } from '@/routes/profile';
 import { edit as security } from '@/routes/security';
 
 const settings = [
+    {
+        title: 'Agents',
+        description: 'Create a persona, set guardrails and choose its tools.',
+        href: AgentProfileController.index(),
+        icon: Bot,
+    },
     {
         title: 'Connections',
         description:

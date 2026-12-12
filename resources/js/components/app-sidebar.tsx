@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
+    Bot,
     Cable,
     LayoutGrid,
     MessageSquare,
@@ -7,6 +8,7 @@ import {
     ShieldCheck,
     UserRound,
 } from 'lucide-react';
+import AgentProfileController from '@/actions/App/Http/Controllers/AgentProfileController';
 import ChatPageController from '@/actions/App/Http/Controllers/ChatPageController';
 import ConnectionsController from '@/actions/App/Http/Controllers/ConnectionsController';
 import AppLogo from '@/components/app-logo';
@@ -37,6 +39,11 @@ const mainNavItems: NavItem[] = [
         title: 'Chat',
         href: ChatPageController.index(),
         icon: MessageSquare,
+    },
+    {
+        title: 'Agents',
+        href: AgentProfileController.index(),
+        icon: Bot,
     },
     {
         title: 'Connections',

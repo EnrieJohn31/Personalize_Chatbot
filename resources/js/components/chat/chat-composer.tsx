@@ -1,5 +1,5 @@
 import { ArrowUp, Square } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 const MAX_HEIGHT = 240;
 
 type Props = {
+    agentPicker: ReactNode;
     /** Resolves true once the message is saved; false restores the draft. */
     onSend: (content: string) => Promise<boolean>;
     sending: boolean;
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export function ChatComposer({
+    agentPicker,
     onSend,
     sending,
     responding,
@@ -111,10 +113,11 @@ export function ChatComposer({
                     }}
                 />
                 <div className="flex items-center justify-end gap-2 px-2 pb-2">
+                    {agentPicker}
                     {count > MAX_MESSAGE_LENGTH * 0.9 && (
                         <span
                             className={cn(
-                                'text-xs tabular-nums',
+                                'shrink-0 text-xs tabular-nums',
                                 tooLong
                                     ? 'text-destructive'
                                     : 'text-muted-foreground',

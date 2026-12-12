@@ -1,3 +1,5 @@
+import type { AgentChoice } from './agent';
+
 // Shapes returned by the /api/chat resources (see docs/chat-history.md).
 
 export type ChatRole = 'user' | 'assistant';
@@ -5,6 +7,7 @@ export type ChatRole = 'user' | 'assistant';
 export type Conversation = {
     id: string;
     title: string;
+    agent: AgentChoice | null;
     provider_connection_id: string | null;
     /** The provider and model this conversation was started with; null uses the built-in assistant. */
     model_provider: string | null;
@@ -68,6 +71,8 @@ export type RunEventType =
 export type ProgressStage = 'preparing' | 'retrieving' | 'answering';
 
 export type ChatPageProps = {
+    agents: AgentChoice[];
+    selected_agent_id: string | null;
     conversations: ConversationList;
     conversation: Conversation | null;
     messages: MessageHistory | null;

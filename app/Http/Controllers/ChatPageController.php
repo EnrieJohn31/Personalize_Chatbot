@@ -50,8 +50,15 @@ class ChatPageController extends Controller
         $conversations = $this->repository->recentConversations($user)
             ->withPath(route('chat.conversations.index', absolute: false));
         $history = $conversation === null ? null : $this->repository->historyPage($conversation);
+        $agents = $conversation === null
+            ? $user->agentProfiles()->orderBy('name')->get(['id', 'name', 'version'])
+            : collect();
+        $selected = $conversation === null ? $request->query('agent') : null;
+        abort_if($selected !== null && (! is_string($selected) || ! $agents->containsStrict('id', $selected)), 404);
 
         return Inertia::render('chat/index', [
+            'agents' => $agents,
+            'selected_agent_id' => $selected,
             'conversations' => [
                 'data' => ConversationResource::collection($conversations->items())->resolve($request),
                 'next_page_url' => $conversations->nextPageUrl(),

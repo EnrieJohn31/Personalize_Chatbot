@@ -1,10 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Cable, MessageSquare, RotateCw } from 'lucide-react';
+import { Bot, Cable, MessageSquare, RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import ChatPageController from '@/actions/App/Http/Controllers/ChatPageController';
 import ConnectionsController from '@/actions/App/Http/Controllers/ConnectionsController';
 import { AppShell } from '@/components/app-shell';
+import { AgentPicker } from '@/components/chat/agent-picker';
 import { ChatComposer } from '@/components/chat/chat-composer';
 import { ChatHeader } from '@/components/chat/chat-header';
 import type {
@@ -55,6 +56,8 @@ const runAnnouncements: Partial<Record<RunStatus, string>> = {
 };
 
 export default function ChatPage({
+    agents,
+    selected_agent_id: selectedId,
     conversations,
     conversation,
     messages,
@@ -62,8 +65,11 @@ export default function ChatPage({
     assistant,
 }: ChatPageProps) {
     const sidebar = useConversations(conversations);
-    // A conversation created on this page stays here until its first message is saved.
+    const [selectionForChat, setSelectionForChat] = useState(
+        agents.find((agent) => agent.id === selectedId) ?? null,
+    );
     const [current, setCurrent] = useState(conversation);
+    const agent = current === null ? selectionForChat : current.agent;
     const [history, setHistory] = useState<ChatMessage[]>(messages?.data ?? []);
     const [olderCursor, setOlderCursor] = useState(
         messages?.next_before_sequence ?? null,
@@ -125,22 +131,25 @@ export default function ChatPage({
         setPending(content);
 
         try {
-            let target = current;
-
-            if (target === null) {
-                target = await createConversation(titleFromMessage(content));
-                setCurrent(target);
-                sidebar.moveToTop(target);
-            }
-
-            const saved = await appendMessage(target.id, content);
+            const { data: target, message: saved } =
+                current === null
+                    ? await createConversation(
+                          titleFromMessage(content),
+                          content,
+                          agent,
+                      )
+                    : {
+                          data: current,
+                          message: await appendMessage(current.id, content),
+                      };
 
             setHistory((list) => [...list, saved]);
             sidebar.moveToTop({ ...target, updated_at: saved.created_at });
             setAnnouncement('Message sent.');
             setPending(null);
 
-            if (conversation === null) {
+            if (current === null) {
+                setCurrent(target);
                 // A new chat gets its own address while this page stays, so the reply streams here.
                 showStartedConversation(router, target, saved);
             }
@@ -325,15 +334,26 @@ export default function ChatPage({
                     onLoadOlder={loadOlder}
                     empty={
                         <>
-                            <MessageSquare className="mb-3 size-8 text-muted-foreground" />
-                            <h2 className="text-lg font-medium">
-                                {current
-                                    ? 'No messages yet'
-                                    : 'Start a conversation'}
+                            {agent ? (
+                                <Bot className="mb-3 size-8 text-muted-foreground" />
+                            ) : (
+                                <MessageSquare className="mb-3 size-8 text-muted-foreground" />
+                            )}
+                            <h2 className="max-w-full text-lg font-medium wrap-anywhere">
+                                {agent
+                                    ? 'Chat with ' + agent.name
+                                    : current
+                                      ? 'No messages yet'
+                                      : 'Start a conversation'}
                             </h2>
                             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                                Messages are saved to this conversation, and
-                                replies appear as they are written.
+                                {agent
+                                    ? 'This chat keeps version ' +
+                                      agent.version +
+                                      ' of the agent, including its guardrails.'
+                                    : current
+                                      ? 'Send a message to start this conversation.'
+                                      : 'Choose an agent below or start with the default assistant.'}
                             </p>
                         </>
                     }
@@ -369,7 +389,37 @@ export default function ChatPage({
                             </Button>
                         </div>
                     )}
+                    {agent &&
+                        (!assistant.live || assistant.provider === null) && (
+                            <p className="text-center text-xs text-muted-foreground">
+                                Simulated replies only. Blocked phrases still
+                                apply.{' '}
+                                {assistant.live ? (
+                                    <Link
+                                        className="underline underline-offset-2"
+                                        href={ConnectionsController.index()}
+                                    >
+                                        Choose a live model for personas and
+                                        written rules.
+                                    </Link>
+                                ) : (
+                                    'Live replies are disabled on this server.'
+                                )}
+                            </p>
+                        )}
                     <ChatComposer
+                        agentPicker={
+                            <AgentPicker
+                                agents={agents}
+                                selected={agent}
+                                pinned={current !== null}
+                                disabled={pending !== null}
+                                onSelect={(choice) => {
+                                    setSelectionForChat(choice);
+                                    setError(null);
+                                }}
+                            />
+                        }
                         onSend={send}
                         sending={pending !== null}
                         responding={responding}

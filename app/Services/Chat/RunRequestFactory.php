@@ -74,6 +74,15 @@ final class RunRequestFactory
             throw RunNotDispatchable::noPendingUserMessage();
         }
 
+        $agent = $conversation->agent_snapshot;
+        $capabilities = $this->profile['capabilities'];
+        if ($agent !== null) {
+            // Recheck saved inputs on retry and keep any future tools opt-in for custom agents.
+            IncomingMessageGuard::check($conversation, ...$messages->where('role', 'user')->pluck('content')->all());
+            $capabilities = $agent['tools_enabled'] && in_array('lookup_reference', $capabilities, true)
+                ? ['lookup_reference'] : [];
+        }
+
         $history = array_values($messages->map(fn (Message $message): array => [
             'id' => $message->id,
             'role' => $message->role,
@@ -88,21 +97,26 @@ final class RunRequestFactory
                 runId: $runId,
                 conversationId: $conversation->id,
                 userId: (string) $user->id,
-                profileId: $this->profile['id'],
-                profileVersion: $this->profile['version'],
+                profileId: $agent === null ? $this->profile['id'] : 'agent-'.$agent['id'],
+                profileVersion: $agent['version'] ?? $this->profile['version'],
                 modelProvider: $model['provider'],
                 modelId: $model['id'],
                 connectionId: $connectionId,
-                capabilities: $this->profile['capabilities'],
+                capabilities: $capabilities,
                 messages: $history,
                 limits: [
                     'maxInputTokens' => $this->limits['max_input_tokens'],
                     'maxOutputTokens' => $this->limits['max_output_tokens'],
                     'maxModelRounds' => $this->limits['max_model_rounds'],
-                    'maxToolCalls' => $this->limits['max_tool_calls'],
+                    'maxToolCalls' => $agent !== null && $capabilities === [] ? 0 : $this->limits['max_tool_calls'],
                     'runDeadlineMs' => $this->limits['run_deadline_ms'],
                 ],
                 modelReasoning: $connectionId === null ? null : $this->reasoning,
+                instructions: $agent === null ? null : [
+                    'name' => $agent['name'],
+                    'persona' => $agent['persona'],
+                    'guardrails' => $agent['guardrails'],
+                ],
             );
             try {
                 $request->toJson();

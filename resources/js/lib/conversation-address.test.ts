@@ -12,6 +12,7 @@ type Push = {
 const conversation: Conversation = {
     id: '01a16d3f-047d-7037-ad86-107c870597ca',
     title: 'Hello there',
+    agent: { id: 'agent-id', name: 'Coach', version: 3 },
     provider_connection_id: null,
     model_provider: null,
     model: null,
@@ -31,6 +32,8 @@ const firstMessage: ChatMessage = {
 
 /** The new-chat page's props, with a reply of another conversation still running. */
 const newChatProps: ChatPageProps = {
+    agents: [conversation.agent!],
+    selected_agent_id: 'agent-id',
     conversations: { data: [], next_page_url: null },
     conversation: null,
     messages: null,
@@ -74,6 +77,9 @@ describe('showStartedConversation', () => {
         const props = pushed().props(newChatProps);
 
         expect(props.conversation).toEqual(conversation);
+        expect(props.conversation?.agent).toEqual(conversation.agent);
+        expect(props.agents).toEqual([]);
+        expect(props.selected_agent_id).toBeNull();
         expect(props.messages?.data).toEqual([firstMessage]);
         expect(props.messages?.next_before_sequence).toBeNull();
         expect(props.active_run).toBeNull();

@@ -82,4 +82,23 @@ describe('keepPagesFresh', () => {
         expect(state.gone).toBe(1);
         expect(visits[1].url).toBe('/chat');
     });
+
+    test('history refreshes agent versions and recovers a removed agent without reporting a deleted chat', () => {
+        for (const page of [
+            { component: 'agents/editor', url: '/agents/abc/edit' },
+            {
+                ...chatPage('/chat?agent=abc'),
+                props: { selected_agent_id: 'abc' },
+            },
+        ]) {
+            const { emit, visits, state } = fakeRouter();
+            emit('navigate', { type: 'history', page });
+            expect(visits[0].url).toBe(page.url);
+            expect(visits[0].options.onHttpException!({ status: 404 })).toBe(
+                false,
+            );
+            expect(visits[1].url).toBe('/agents');
+            expect(state.gone).toBe(0);
+        }
+    });
 });

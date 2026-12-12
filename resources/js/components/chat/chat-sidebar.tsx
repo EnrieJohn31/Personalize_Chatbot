@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
+    Bot,
     Cable,
     MessageSquare,
     MoreHorizontal,
@@ -7,6 +8,7 @@ import {
     Plus,
     Trash2,
 } from 'lucide-react';
+import AgentProfileController from '@/actions/App/Http/Controllers/AgentProfileController';
 import ChatPageController from '@/actions/App/Http/Controllers/ChatPageController';
 import ConnectionsController from '@/actions/App/Http/Controllers/ConnectionsController';
 import AppLogo from '@/components/app-logo';
@@ -211,6 +213,14 @@ export function ChatSidebar({
                     </div>
                 ) : (
                     <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild>
+                                <Link href={AgentProfileController.index()}>
+                                    <Bot />
+                                    <span>Agents</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
                         <SidebarMenuItem>
                             <SidebarMenuButton asChild>
                                 <Link href={ConnectionsController.index()}>

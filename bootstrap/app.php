@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->trimStrings(except: [
+            'initial_message',
             fn (Request $request) => $request->is('api/chat/conversations/*/messages') && $request->isMethod('post'),
         ]);
 
@@ -34,5 +35,5 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // A pasted ChatGPT sign-in address carries a one-time code, and a provider API key is a
         // credential; never keep either as old input.
-        $exceptions->dontFlash(['redirect_url', 'api_key']);
+        $exceptions->dontFlash(['redirect_url', 'api_key', 'persona', 'guardrails', 'blocked_phrases']);
     })->create();

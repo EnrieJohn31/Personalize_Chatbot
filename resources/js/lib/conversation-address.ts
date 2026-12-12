@@ -25,6 +25,8 @@ export function showStartedConversation(
         props: (props) => ({
             ...props,
             conversation,
+            selected_agent_id: null,
+            agents: [],
             messages: {
                 data: [firstMessage],
                 next_before_sequence: null,

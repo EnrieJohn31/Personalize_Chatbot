@@ -12,9 +12,16 @@ class ConversationResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        $agent = $this->agent_snapshot;
+
         return [
             'id' => $this->id,
             'title' => $this->title,
+            'agent' => $agent === null ? null : [
+                'id' => $agent['id'],
+                'name' => $agent['name'],
+                'version' => $agent['version'],
+            ],
             'provider_connection_id' => $this->provider_connection_id,
             // What this conversation was started with; null uses the built-in assistant.
             'model_provider' => $this->model_provider,

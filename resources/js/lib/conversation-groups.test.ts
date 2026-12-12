@@ -7,6 +7,7 @@ const now = new Date(2026, 9, 24, 15, 30);
 const at = (id: string, date: Date): Conversation => ({
     id,
     title: id,
+    agent: null,
     provider_connection_id: null,
     model_provider: null,
     model: null,

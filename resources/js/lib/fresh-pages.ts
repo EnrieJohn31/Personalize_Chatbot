@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import AgentProfileController from '@/actions/App/Http/Controllers/AgentProfileController';
 import ChatPageController from '@/actions/App/Http/Controllers/ChatPageController';
 
 type InertiaRouter = Pick<typeof router, 'on' | 'flushAll' | 'visit'>;
@@ -21,12 +22,15 @@ export function keepPagesFresh(
         }
     });
 
-    // The chat page builds its state from its props once, so a copy restored from history is
-    // replaced with fresh props. A conversation deleted meanwhile leads back to a new chat.
+    // History can hold outdated agent versions as well as deleted conversations.
     inertia.on('navigate', (event) => {
         const { page, type } = event.detail;
+        const agentsPage = page.component.startsWith('agents/');
 
-        if (type !== 'history' || page.component !== 'chat/index') {
+        if (
+            type !== 'history' ||
+            (!agentsPage && page.component !== 'chat/index')
+        ) {
             return;
         }
 
@@ -38,10 +42,16 @@ export function keepPagesFresh(
                     return;
                 }
 
-                onConversationGone();
-                inertia.visit(ChatPageController.index.url(), {
-                    replace: true,
-                });
+                if (agentsPage || page.props?.selected_agent_id) {
+                    inertia.visit(AgentProfileController.index.url(), {
+                        replace: true,
+                    });
+                } else {
+                    onConversationGone();
+                    inertia.visit(ChatPageController.index.url(), {
+                        replace: true,
+                    });
+                }
 
                 return false;
             },

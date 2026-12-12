@@ -44,6 +44,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(Conversation::class);
     }
 
+    /** @return HasMany<AgentProfile, $this> */
+    public function agentProfiles(): HasMany
+    {
+        return $this->hasMany(AgentProfile::class);
+    }
+
     /** @return HasMany<ProviderConnection, $this> */
     public function providerConnections(): HasMany
     {

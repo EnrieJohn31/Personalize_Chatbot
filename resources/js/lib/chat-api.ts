@@ -2,7 +2,9 @@ import { http, router } from '@inertiajs/react';
 import ChatRunController from '@/actions/App/Http/Controllers/ChatRunController';
 import ConversationController from '@/actions/App/Http/Controllers/ConversationController';
 import MessageController from '@/actions/App/Http/Controllers/MessageController';
+import { agentSelection } from '@/lib/agents';
 import type {
+    AgentChoice,
     ChatMessage,
     ChatRun,
     Conversation,
@@ -33,14 +35,16 @@ export async function fetchConversations(
     return { data: page.data, nextUrl: page.links.next };
 }
 
-export async function createConversation(title: string): Promise<Conversation> {
-    const response = await request<{ data: Conversation }>(
-        'post',
-        ConversationController.store.url(),
-        { title },
-    );
-
-    return response.data;
+export async function createConversation(
+    title: string,
+    content: string,
+    agent: AgentChoice | null,
+): Promise<{ data: Conversation; message: ChatMessage }> {
+    return request('post', ConversationController.store.url(), {
+        title,
+        initial_message: content,
+        ...agentSelection(agent),
+    });
 }
 
 export async function renameConversation(
